@@ -398,10 +398,11 @@ class AccelerateCB(TrainCB):
 
 
 # %% ../miniminiai.ipynb 47
-def conv(ni, nf, ks=3, stride=2, act=True):
-    res = nn.Conv2d(ni, nf, stride=stride, kernel_size=ks, padding=ks//2)
-    if act: res = nn.Sequential(res, nn.ReLU())
-    return res
+def conv(ni, nf, ks=3, stride=2, act=True, norm=None):
+    layers = [nn.Conv2d(ni, nf, stride=stride, kernel_size=ks, padding=ks//2)]
+    if norm: layers.append(norm(nf))
+    if act: layers.append(act())
+    return nn.Sequential(*layers)
 
 class GeneralRelu(nn.Module):
     def __init__(self, leak=None, sub=None, maxv=None):
@@ -424,7 +425,7 @@ class ResBlock(nn.Module):
     def __init__(self, ni, nf, stride=1, ks=3, act=act_gr, norm=None):
         super().__init__()
         self.convs = _conv_block(ni, nf, stride, act=act, ks=ks, norm=norm)
-        self.idconv = fc.noop if ni==nf else conv(ni, nf, ks=1, stride=1, act=None)
+        self.idconv = fc.noop if ni==nf else conv(ni, nf, ks=1, stride=1, act=None, norm=norm)
         self.pool = fc.noop if stride==1 else nn.AvgPool2d(2, ceil_mode=True)
         self.act = act()
 
